@@ -1,5 +1,37 @@
 # Changelog — fafo-erpnext
 
+## Base image v15.128.0: Frappe 15.130.0, ERPNext 15.128.0, HRMS 15.64.11 (2026-12, ships with erpnext_mcp 0.458.x)
+
+The update the Desk announced on 2026-12-06. Meant to go out in the same build and deploy as erpnext_mcp 0.458.
+
+| | was | now |
+|---|---|---|
+| Base image | `frappe/erpnext:v15.126.0@sha256:60d44e5e…` | `frappe/erpnext:v15.128.0@sha256:35e917f5…` (index digest, Docker Hub, pushed 2026-12-06) |
+| Frappe | 15.127.1 | 15.130.0 (confirm in the build's version check) |
+| ERPNext | 15.126.0 | 15.128.0 |
+| HRMS | 15.64.9 | 15.64.11 |
+
+What changes underneath erpnext_mcp (read from the upstream git history, v15.127.1..v15.130.0, v15.126.0..v15.128.0,
+v15.64.9..v15.64.11):
+* Frappe tightens permissions: submit / cancel / rename and whitelisted document methods check the STORED document;
+  a list filter on a field above permlevel 0 needs read at that level; Prepared Reports open only for the user who
+  made them (erpnext_mcp runs reports with ignore_prepared_report, so unaffected); `communication.email.make` refuses
+  any non-System User, even from server code (mail_drafts._send runs as the approver; approvers and phone users are
+  System Users); expressions in fetch_from / Notification / Webhook conditions may only read documents; DocType
+  files are written only in developer mode; File URLs with `.` or empty path segments are refused.
+* Frappe now requires Python 3.11+ (the image has 3.11.x) and fonttools >= 4.68.
+* ERPNext applies Company User Permissions to nine doctypes that reach their company through a link (Activity Cost,
+  Asset Maintenance Log, Asset Shift Allocation, Bank Guarantee, Packing Slip, Process Payment Reconciliation Log,
+  Process Period Closing Voucher, Process Subscription, Project Update), and many more permission checks on
+  whitelisted lookups (account details, company defaults, outstanding references, bank / cash account).
+* HRMS: payroll advance recovery posts to the advance account; cancelled Salary Slips drop their unsent emails;
+  expense claims use the plain bank/cash account lookup; shift sync uses yesterday's shift end.
+
+Migrate runs data patches: Frappe 1 (`disable_default_website_signups`), ERPNext 5 (`restrict_customer_group_permissions`,
+`restrict_employee_project_perms_to_select`, `recalculate_transferred_qty_of_work_orders_with_mixed_transfers`,
+`encrypt_bank_plaid_access_token`, `drop_warehouse_serial_no_index_from_serial_and_batch_entry`), HRMS none. So, as
+with v15.126.0, rolling back means the previous image AND the pre-upgrade database backup.
+
 ## Base image v15.126.0: Frappe 15.127.1, ERPNext 15.126.0, HRMS 15.64.9 (2026-11-22)
 
 Security update, shipped together with erpnext_mcp 0.441.0 in one deploy (it superseded 0.440.0 the same day).

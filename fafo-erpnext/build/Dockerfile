@@ -40,15 +40,16 @@
 # semantics, RAM isolation). Redis stays IN this container because
 # it's ephemeral cache — losing it on container restart is fine.
 #
-# Base image is `frappe/erpnext:v15.126.0` (Frappe Technologies'
+# Base image is `frappe/erpnext:v15.128.0` (Frappe Technologies'
 # official, has bench + all Python deps preinstalled). It ships
-# Frappe v15.127.1 + ERPNext v15.126.0. We just layer supervisord,
+# Frappe v15.130.0 + ERPNext v15.128.0. We just layer supervisord,
 # redis-server, and our config on top.
 #
 # Pinned by tag AND digest (2026-10-18). The digest makes a rebuild
 # of this Dockerfile reproduce the same Frappe/ERPNext code even if
 # upstream re-pushes the tag; bumping the base means changing both.
-# Previous bases: v15.123.0@sha256:ad1f5677… (Frappe 15.123.1, 2026-10-18 to
+# Previous bases: v15.126.0@sha256:60d44e5e… (Frappe 15.127.1, 2026-11-22 to
+# 2026-12), v15.123.0@sha256:ad1f5677… (Frappe 15.123.1, 2026-10-18 to
 # 2026-11-22) and v15.115.0 (Frappe 15.113.4) — see CHANGELOG.md. Note:
 # upstream has since RE-PUSHED the v15.123.0 tag (now sha256:33f97d0f…);
 # the digest pin is what kept rebuilds reproducible.
@@ -58,13 +59,13 @@
 #   * agriculture — frappe/agriculture (branch develop)
 #   * farm_i9     — polehntim-commits/farm_i9 (branch main, PRIVATE), the
 #                   US-compliance layer (workspace: Farm HR)
-#   * hrms        — frappe/hrms (tag HRMS_REF, v15.64.9), Frappe HR +
+#   * hrms        — frappe/hrms (tag HRMS_REF, v15.64.11), Frappe HR +
 #                   Payroll framework that farm_i9 rides on top of
 #   * farm_precision_ag — polehntim-commits/farm_precision_ag (branch
 #                   main, PRIVATE), precision-ag suite (Phase B: USDA Market
 #                   Pricing; Land/Blocks/Spray/IPM/Costing follow)
 
-FROM frappe/erpnext:v15.126.0@sha256:60d44e5e5aa0a6478f891270e674a752100e06b522f4328261bb0a69af67be62
+FROM frappe/erpnext:v15.128.0@sha256:35e917f585be3648ce495ce509fa69719ecf79a742dd94d05d6ff07f847dfb9b
 
 # Self-heal advertisement — lets an operator confirm at a glance
 # (`docker inspect`) that this image carries the runtime recovery
@@ -175,7 +176,7 @@ USER root
 # ${HRMS_REF}`; a GitHub 504 there failed Tim's 0.370.0 build. A tag
 # never moves, so nothing needs busting: the RUN below names
 # ${HRMS_REF}, and Docker re-runs it exactly when HRMS_REF changes.
-ARG HRMS_REF=v15.64.9
+ARG HRMS_REF=v15.64.11
 
 # ── Bake frappe/hrms into the image ───────────────────────────────
 # Frappe Technologies' official HR + Payroll app. Layers Employee,
@@ -184,7 +185,7 @@ ARG HRMS_REF=v15.64.9
 # farm_i9 (workspace: Farm HR) rides on top of these DocTypes for
 # US-specific compliance (I-9, W-4, W-2, etc.).
 #
-# HRMS_REF is a v15 tag matching the ERPNext v15.126.0 base image. Two-
+# HRMS_REF is a v15 tag matching the ERPNext v15.128.0 base image. Two-
 # step install (get-app + explicit pip install -e) matches the
 # farm_i9 and agriculture blocks — bench get-app has a silent-fail
 # pip step, so we always follow with an explicit pip install to
