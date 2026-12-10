@@ -99,6 +99,9 @@ RUN getent group frappe >/dev/null || groupadd -g 1000 frappe
 # erpnext_mcp v0.420.0 (file_previews): libreoffice-calc / -impress turn .xlsx / .pptx handouts into PDFs a phone
 # opens inline (Writer already did .docx), and ffmpeg turns an uploaded video into an H.264/AAC MP4 with faststart so
 # iOS can stream it. All offline, in the container. docs/contracts/file_previews_v1.md in erpnext_mcp.
+# erpnext_mcp v0.464.0 (scan_inbox): tesseract (English + Spanish) reads scanned paper, poppler's pdftoppm turns a
+# scanned PDF into page images for it, and zbarimg reads the QR codes printed on hiring packets. All offline, in the
+# container, Debian packages only. docs/contracts/scan_inbox_v1.md in erpnext_mcp.
 # Install supervisord to orchestrate the multiple Frappe processes,
 # plus redis-server (bundled inside the container so we stay one
 # service from Umbrel's perspective).
@@ -111,6 +114,11 @@ RUN apt-get update && \
         libreoffice-calc \
         libreoffice-impress \
         ffmpeg \
+        tesseract-ocr \
+        tesseract-ocr-eng \
+        tesseract-ocr-spa \
+        poppler-utils \
+        zbar-tools \
     && rm -rf /var/lib/apt/lists/*
 
 # Redis tuning: bind localhost only (no external access), cap memory
@@ -224,9 +232,12 @@ USER frappe
 # shapely / h3 / reportlab pinned too (2026-11-22): unpinned, a base-image change re-ran this layer and silently
 # took whatever PyPI had that day (reportlab went 4.x -> 5.1.0 in the 0.440.0 build). These are the versions the
 # 0.440.0 image and the v15.126.0 rebuild both resolved to and were tested with; bump them on purpose.
+# erpnext_mcp v0.465.0 (quick hire): zxing-cpp reads the PDF417 barcode on the back of a license or state ID (zbar,
+# installed for the QR codes, cannot read PDF417). Binary wheels for amd64 and arm64, no build tools. Pinned; tested
+# 2026-12-10 against a 300 dpi scan.
 RUN cd /home/frappe/frappe-bench && \
-    echo "[dockerfile] installing erpnext_mcp dependencies (shapely, h3, reportlab, httpx[http2])" && \
-    env/bin/pip install "shapely==2.2.0" "h3==4.5.1" "reportlab==5.1.0" "httpx[http2]==0.28.1" "h2==4.1.0"
+    echo "[dockerfile] installing erpnext_mcp dependencies (shapely, h3, reportlab, httpx[http2], zxing-cpp)" && \
+    env/bin/pip install "shapely==2.2.0" "h3==4.5.1" "reportlab==5.1.0" "httpx[http2]==0.28.1" "h2==4.1.0" "zxing-cpp==3.2.2"
 
 # Full production build of the STABLE apps' assets (frappe, erpnext,
 # agriculture, hrms — the apps in apps.txt at this point). Cached until
