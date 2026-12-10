@@ -1,0 +1,27 @@
+# fafo-erpnext 15.2.0 — scanner drop box (scan-sftp service). See scan_sftp_entrypoint.sh.
+Port 2222
+HostKey /keys/ssh_host_ed25519_key
+HostKey /keys/ssh_host_ecdsa_key
+HostKey /keys/ssh_host_rsa_key
+PermitRootLogin no
+AllowUsers scanner
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile /keys/authorized_keys
+UsePAM no
+AllowTcpForwarding no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+PermitUserRC no
+MaxAuthTries 4
+MaxSessions 4
+MaxStartups 4:50:10
+LoginGraceTime 30
+Subsystem sftp internal-sftp -u 0002
+Match User scanner
+    ChrootDirectory /srv
+    ForceCommand internal-sftp -u 0002 -d /inbox

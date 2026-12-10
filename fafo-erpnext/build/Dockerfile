@@ -119,7 +119,22 @@ RUN apt-get update && \
         tesseract-ocr-spa \
         poppler-utils \
         zbar-tools \
+        openssh-server \
+        openssl \
+        socat \
     && rm -rf /var/lib/apt/lists/*
+
+# fafo-erpnext 15.2.0: the scanner drop box (and socat for its optional relay to another farm server) runs from THIS image as the app's `scan-sftp` service (docker-compose.yml),
+# so it installs and updates with the app. openssh-server is only started there (entrypoint scan-sftp); the `server`
+# service never runs sshd. Debian's package-time host keys are removed so no two farms share a key: each box makes its
+# own in ${APP_DATA_DIR}/scan-sftp. `scanner` shares uid/gid 1000 with frappe so dropped files are ERPNext's to take.
+RUN rm -f /etc/ssh/ssh_host_* && \
+    useradd -o -u 1000 -g 1000 -M -d /inbox -s /usr/sbin/nologin scanner && \
+    usermod -L scanner && \
+    mkdir -p /srv/inbox /etc/scan-sftp && chown root:root /srv && chmod 755 /srv
+COPY scan_sftp_sshd_config /etc/scan-sftp/sshd_config
+COPY scan_sftp_entrypoint.sh /usr/local/bin/scan-sftp
+RUN chmod 644 /etc/scan-sftp/sshd_config && chmod 755 /usr/local/bin/scan-sftp
 
 # Redis tuning: bind localhost only (no external access), cap memory
 # so a runaway job can't OOM the container, LRU eviction so the

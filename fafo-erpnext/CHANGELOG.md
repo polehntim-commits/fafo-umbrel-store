@@ -1,5 +1,19 @@
 # Changelog — fafo-erpnext
 
+## 15.2.0: the scanner drop box is part of the app (2026-12-10, image still ships erpnext_mcp 0.466.0)
+
+* New service `scan-sftp` in docker-compose.yml, from the SAME image as `server` (entrypoint /usr/local/bin/scan-sftp):
+  SFTP on port 2222, one account `scanner` (password only), jailed to ${APP_DATA_DIR}/sites/scan_inbox, which
+  erpnext_mcp's scan inbox sweeps every minute. Installs and updates with the app; no separate installer.
+* State in ${APP_DATA_DIR}/scan-sftp (host keys, password hash). First start writes the password once to
+  NEW-SCANNER-PASSWORD.txt there; delete scanner.hash and restart the app for a new one. The file names match the
+  stand-alone installer's ~/scan-sftp/keys, so a box that ran it keeps its password and host key when they are copied.
+* Relays, as data: ${APP_DATA_DIR}/scan-sftp/relays.conf lines `<2223-2225> <target>:<port>` pass a port through to
+  another farm server's drop box over Tailscale (socat, TCP only; SSH, password and host key stay the target's).
+  For a scanner on one site whose records live on a server at another site.
+* Image: + openssh-server, openssl, socat (Debian); package host keys removed; user `scanner` (uid/gid 1000, locked
+  until the service sets its hash). The `server` service never starts sshd.
+
 ## Base image v15.128.0: Frappe 15.130.0, ERPNext 15.128.0, HRMS 15.64.11 (2026-12, ships with erpnext_mcp 0.458.x)
 
 The update the Desk announced on 2026-12-06. Meant to go out in the same build and deploy as erpnext_mcp 0.458.
